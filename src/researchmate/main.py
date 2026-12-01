@@ -1,3 +1,5 @@
+from sqlalchemy.engine import result
+import hashlib
 from tenacity import retry_if_exception
 from langsmith import evaluation
 from traceback import print_tb
@@ -150,3 +152,127 @@ print("Average Recall@5:", sum(all_recall) / len(all_recall))
 print("MRR:", sum(all_rr) / len(all_rr))
     
 
+def Evalution_bm25(query,k=5):
+    result=keyword_search(bm25,query)
+    result=result[:k]
+    chunks_id=[]
+    for chunk in result:
+        unique_text=(
+            chunk.metadata['source']+str(chunk.metadata['page_number'])+chunk.page_content
+        )
+        chunk_id=hashlib.sha256(unique_text.encode('utf-8')).hexdigest()
+        chunks_id.append(chunk_id)
+    return chunks_id
+
+def evaluation_hybrid(query,k=5):
+    dense_result=sentiment_search(vectorstore,query,k=5)
+    spare_result=keyword_search(bm25,query)
+
+    hybrid_results=RRF(dense_result,spare_result)
+    retrieved_ids=[doc['id'] for doc in hybrid_results[:k]]
+
+    return retrieved_ids
+
+
+def evaluation_reranker(query,k=5):
+    dense_result = sentiment_search(vectorstore, query, k=k)
+
+    sparse_result = keyword_search(bm25, query)
+
+    hybrid_results = RRF(dense_result, sparse_result)
+
+    final_results=rerank_documets(query,hybrid_results,top_k=k)
+
+    retrieved_ids=[
+        doc['id'] for doc in  final_results
+    ]
+
+    return retrieved_ids
+    
+
+
+all_precision_bm25=[]
+all_recall_bm25=[]
+all_rr_bm25=[]
+
+for item in evaluation_data:
+    query=item['query']
+    relevant_ids=item['relevant_ids']
+    retrieved_ids=Evalution_bm25(query,k=5)
+
+    precision=precision_at_k(retrieved_ids,relevant_ids,k=5)
+    recall=recall_at_k(retrieved_ids,relevant_ids,k=5)
+    rr=reciprocal_rank(retrieved_ids,relevant_ids)
+    all_precision_bm25.append(precision)
+    all_recall_bm25.append(recall)
+    all_rr_bm25.append(rr)
+
+print("\n========== BM25 RETRIEVAL PERFORMANCE ==========")
+print("Average Precision@5:", sum(all_precision_bm25) / len(all_precision_bm25))
+print("Average Recall@5:", sum(all_recall_bm25) / len(all_recall_bm25))
+print("MRR:", sum(all_rr_bm25) / len(all_rr_bm25))
+
+
+
+all_precision_hybrid = []
+all_recall_hybrid = []
+all_rr_hybrid = []
+
+for item in evaluation_data:
+
+    query = item['query']
+    relevant_ids = item['relevant_ids']
+
+    retrieved_ids = evaluation_hybrid(query, k=5)
+
+    precision = precision_at_k(retrieved_ids, relevant_ids, k=5)
+    recall = recall_at_k(retrieved_ids, relevant_ids, k=5)
+    rr = reciprocal_rank(retrieved_ids, relevant_ids)
+
+    all_precision_hybrid.append(precision)
+    all_recall_hybrid.append(recall)
+    all_rr_hybrid.append(rr)
+
+
+print("\n========== HYBRID RRF RETRIEVAL PERFORMANCE ==========")
+
+print("Average Precision@5:",
+      sum(all_precision_hybrid) / len(all_precision_hybrid))
+
+print("Average Recall@5:",
+      sum(all_recall_hybrid) / len(all_recall_hybrid))
+
+print("MRR:",
+      sum(all_rr_hybrid) / len(all_rr_hybrid))
+
+all_precision_reranker = []
+all_recall_reranker = []
+all_rr_reranker = []
+
+
+for item in evaluation_data:
+
+    query = item['query']
+    relevant_ids = item['relevant_ids']
+
+    retrieved_ids = evaluation_reranker(query, k=5)
+
+    precision = precision_at_k(retrieved_ids, relevant_ids, k=5)
+    recall = recall_at_k(retrieved_ids, relevant_ids, k=5)
+    rr = reciprocal_rank(retrieved_ids, relevant_ids)
+
+    all_precision_reranker.append(precision)
+    all_recall_reranker.append(recall)
+    all_rr_reranker.append(rr)
+
+
+print("\n========== HYBRID + CROSSENCODER PERFORMANCE ==========")
+
+print("Average Precision@5:",
+      sum(all_precision_reranker) / len(all_precision_reranker))
+
+print("Average Recall@5:",
+      sum(all_recall_reranker) / len(all_recall_reranker))
+
+print("MRR:",
+      sum(all_rr_reranker) / len(all_rr_reranker))
