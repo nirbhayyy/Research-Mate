@@ -30,19 +30,22 @@ def create_vectoreStore(chunks):
     ids=[]
     documents=[]
     metadatas=[]
-    print('total enght of chunks',len(chunks))
+    # print('total enght of chunks',len(chunks))
+
     for chunk in chunks:
         unique_text=(
             chunk.metadata['source']+str(chunk.metadata['page_number'])+chunk.page_content
         )
-    doc_id=hashlib.sha256(
+
+        doc_id=hashlib.sha256(
         unique_text.encode('utf-8')
     ).hexdigest()
-    print("Total chunks received:", len(chunks))
+        # print("Total chunks received:", len(chunks))
 
-    ids.append(doc_id)
-    documents.append(chunk.page_content)
-    metadatas.append(chunk.metadata)
+        ids.append(doc_id)
+        documents.append(chunk.page_content)
+        metadatas.append(chunk.metadata)
+
     collection.upsert(
         ids=ids,
         documents=documents,
@@ -78,23 +81,25 @@ def RRF(densse_result,sparse_result,k=60):
 
     dense_docs=densse_result['documents'][0]
     dense_metadata=densse_result['metadatas'][0]
+    dense_id=densse_result['ids'][0]
 
-    for rank,(content,metadata) in enumerate (zip(dense_docs,dense_metadata),start=1):
-        chunk_id=(
+    for rank,(chunk_id,content,metadata) in enumerate (zip(dense_id,dense_docs,dense_metadata),start=1):
+        chunkk_id=(
             f'{metadata.get('source','')}'
             f'_{metadata.get('page_number','')}'
             f'_{content}'
         )
 
-        if chunk_id not in fused_result:
-            fused_result[chunk_id]={
+        if chunkk_id not in fused_result:
+            fused_result[chunkk_id]={
+                'id':chunk_id,
                 'page_content':content,
                 'metadatas':metadata,
                 'score':0.0,
                 'ranks':{}
         }
-        fused_result[chunk_id]['score']+=1 /(k+rank)
-        fused_result[chunk_id]['ranks']['dense']=rank
+        fused_result[chunkk_id]['score']+=1 /(k+rank)
+        fused_result[chunkk_id]['ranks']['dense']=rank
 
     # for bm25 result
 
@@ -102,14 +107,19 @@ def RRF(densse_result,sparse_result,k=60):
         content=doc.page_content
         metadata=doc.metadata
 
-        chunk_id=(
-            f"{metadata.get('source','')}"
-            f"_{metadata.get('page_number','')}"
-            f"_{content}"
+        uniqe_text=(
+            metadata['source']+
+            str(metadata['page_number'])+
+            content
         )
+
+        chunk_id=hashlib.sha256(
+            uniqe_text.encode('utf-8')
+        ).hexdigest()
 
         if chunk_id not in fused_result:
             fused_result[chunk_id]={
+                'id':chunk_id,
                 'page_content':content,
                 'metadatas':metadata,
                 'score':0.0,
@@ -147,3 +157,5 @@ def rerank_documets(query,document,top_k=5):
         )
 
     return rerank_docs[:top_k]
+
+

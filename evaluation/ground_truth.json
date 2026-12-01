@@ -1,0 +1,22 @@
+[
+    {
+        "query": "what is Query Rewriting?",
+        "relevant_ids": [
+            "c90aa7c6c1a0c1a87414c24cd1b4f90e75e8dd5b1df48875338072894695bfc7",
+            "7775189987e07745e54183824174a5477838c6a251b415deda6ea85049ad0728"
+        ]
+    },
+    {
+        "query": "What is hybrid search?",
+        "relevant_ids": [
+            "c8bea76786acbd67a5da83618a02940fa8cd8dd8bea1b01fba4a149ebdbc1319"
+        ]
+    },
+    {
+        "query": "What is hybrid search?",
+        "relevant_ids": [
+            "6ef37abd49525681169abf06c4ef20b351ab98e67738216ee2bff469f63abd54",
+            "caec33953a308a4d1d11c84a52424b01ebb8e4df96ee735a01bf7743b32f3839"
+        ]
+    }
+]
