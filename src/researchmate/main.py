@@ -1,3 +1,4 @@
+from researchmate.llm import genrate_ansers
 from sqlalchemy.engine import result
 import hashlib
 from tenacity import retry_if_exception
@@ -7,6 +8,8 @@ import json
 from researchmate.ingestion import load_all_papers
 from researchmate.retrieval import (create_bm25_ret,sentiment_search,keyword_search, create_vectoreStore
                                         ,RRF,rerank_documets, collection)
+from researchmate.llm import genrate_ansers                                      
+
 chunks=load_all_papers()
 
 
@@ -22,7 +25,7 @@ spare_result=keyword_search(bm25,query)
 
 hybrid_results=RRF(dense_result,spare_result)
 
-final_results=rerank_documets(query,hybrid_results,top_k=5)
+# final_results=rerank_documets(query,hybrid_results,top_k=5)
 
 # for i, doc in enumerate(final_results, start=1):
     
@@ -146,10 +149,10 @@ for item in evaluation_data:
     all_recall.append(recall)
     all_rr.append(rr)
 
-print("\n========== DENSE RETRIEVAL PERFORMANCE ==========")
-print("Average Precision@5:", sum(all_precision) / len(all_precision))
-print("Average Recall@5:", sum(all_recall) / len(all_recall))
-print("MRR:", sum(all_rr) / len(all_rr))
+# print("\n========== DENSE RETRIEVAL PERFORMANCE ==========")
+# print("Average Precision@5:", sum(all_precision) / len(all_precision))
+# print("Average Recall@5:", sum(all_recall) / len(all_recall))
+# print("MRR:", sum(all_rr) / len(all_rr))
     
 
 def Evalution_bm25(query,k=5):
@@ -207,10 +210,10 @@ for item in evaluation_data:
     all_recall_bm25.append(recall)
     all_rr_bm25.append(rr)
 
-print("\n========== BM25 RETRIEVAL PERFORMANCE ==========")
-print("Average Precision@5:", sum(all_precision_bm25) / len(all_precision_bm25))
-print("Average Recall@5:", sum(all_recall_bm25) / len(all_recall_bm25))
-print("MRR:", sum(all_rr_bm25) / len(all_rr_bm25))
+# print("\n========== BM25 RETRIEVAL PERFORMANCE ==========")
+# print("Average Precision@5:", sum(all_precision_bm25) / len(all_precision_bm25))
+# print("Average Recall@5:", sum(all_recall_bm25) / len(all_recall_bm25))
+# print("MRR:", sum(all_rr_bm25) / len(all_rr_bm25))
 
 
 
@@ -234,16 +237,16 @@ for item in evaluation_data:
     all_rr_hybrid.append(rr)
 
 
-print("\n========== HYBRID RRF RETRIEVAL PERFORMANCE ==========")
+# print("\n========== HYBRID RRF RETRIEVAL PERFORMANCE ==========")
 
-print("Average Precision@5:",
-      sum(all_precision_hybrid) / len(all_precision_hybrid))
+# print("Average Precision@5:",
+#       sum(all_precision_hybrid) / len(all_precision_hybrid))
 
-print("Average Recall@5:",
-      sum(all_recall_hybrid) / len(all_recall_hybrid))
+# print("Average Recall@5:",
+#       sum(all_recall_hybrid) / len(all_recall_hybrid))
 
-print("MRR:",
-      sum(all_rr_hybrid) / len(all_rr_hybrid))
+# print("MRR:",
+#       sum(all_rr_hybrid) / len(all_rr_hybrid))
 
 all_precision_reranker = []
 all_recall_reranker = []
@@ -266,13 +269,22 @@ for item in evaluation_data:
     all_rr_reranker.append(rr)
 
 
-print("\n========== HYBRID + CROSSENCODER PERFORMANCE ==========")
+# print("\n========== HYBRID + CROSSENCODER PERFORMANCE ==========")
 
-print("Average Precision@5:",
-      sum(all_precision_reranker) / len(all_precision_reranker))
+# print("Average Precision@5:",
+#       sum(all_precision_reranker) / len(all_precision_reranker))
 
-print("Average Recall@5:",
-      sum(all_recall_reranker) / len(all_recall_reranker))
+# print("Average Recall@5:",
+#       sum(all_recall_reranker) / len(all_recall_reranker))
 
-print("MRR:",
-      sum(all_rr_reranker) / len(all_rr_reranker))
+# print("MRR:",
+#       sum(all_rr_reranker) / len(all_rr_reranker))
+
+print("\n========== LLM + RAG Pipeline ==========")
+query='how to used GenAI in the work?'
+final_results=rerank_documets(query,hybrid_results,top_k=5)
+
+ans=genrate_ansers(query,final_results)
+
+print(ans)
+
