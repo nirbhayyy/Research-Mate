@@ -282,7 +282,7 @@ for item in evaluation_data:
 
 print("\n========== LLM + RAG Pipeline ==========")
 query='how to used GenAI in the work?'
-final_results=rerank_documets(query,hybrid_results,top_k=5)
+final_results=rerank_documets(query,hybrid_results,top_k=1)
 
 ans=genrate_ansers(query,final_results)
 

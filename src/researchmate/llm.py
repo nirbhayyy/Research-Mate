@@ -67,9 +67,35 @@ def genrate_ansers(question ,final_result):
         """
         for doc in final_result
     )
+
+    sounce=[]
+    seen_sounce=set()
+
+    
+
+
+
+
+
     responce=rag_chain.invoke({
         'question':question,
         'context':context
     })
 
-    return responce
+
+    for doc in final_result:
+        paper = doc['metadatas'].get('paper_name', 'Unknown')
+        page_number = doc['metadatas'].get('page_number', 'Unknown')
+
+        source_key=(paper,page_number)
+
+        if source_key not in seen_sounce:
+            sounce.append({
+                'paper':paper,
+                'page':page_number
+            })
+
+    return {
+        'answer':responce,
+        'source':sounce
+    }
