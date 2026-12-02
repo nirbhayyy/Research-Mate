@@ -281,8 +281,8 @@ for item in evaluation_data:
 #       sum(all_rr_reranker) / len(all_rr_reranker))
 
 print("\n========== LLM + RAG Pipeline ==========")
-query='how to used GenAI in the work?'
-final_results=rerank_documets(query,hybrid_results,top_k=1)
+query='What is Query Rewriting?'
+final_results=rerank_documets(query,hybrid_results,top_k=5)
 
 ans=genrate_ansers(query,final_results)
 
