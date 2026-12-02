@@ -76,66 +76,78 @@ def keyword_search(bm25_retiver,query):
     return bm25_retiver.invoke(query)
 
 
-def RRF(densse_result,sparse_result,k=60):
-    fused_result={}
 
-    dense_docs=densse_result['documents'][0]
-    dense_metadata=densse_result['metadatas'][0]
-    dense_id=densse_result['ids'][0]
+def RRF(densse_result, sparse_result, k=60):
 
-    for rank,(chunk_id,content,metadata) in enumerate (zip(dense_id,dense_docs,dense_metadata),start=1):
-        chunkk_id=(
-            f'{metadata.get('source','')}'
-            f'_{metadata.get('page_number','')}'
-            f'_{content}'
+    fused_result = {}
+
+    dense_docs = densse_result['documents'][0]
+    dense_metadata = densse_result['metadatas'][0]
+    dense_id = densse_result['ids'][0]
+
+    # Dense retrieval
+    for rank, (chunk_id, content, metadata) in enumerate(
+        zip(dense_id, dense_docs, dense_metadata), start=1
+    ):
+
+        unique_text = (
+            metadata['source']
+            + str(metadata['page_number'])
+            + content
         )
 
-        if chunkk_id not in fused_result:
-            fused_result[chunkk_id]={
-                'id':chunk_id,
-                'page_content':content,
-                'metadatas':metadata,
-                'score':0.0,
-                'ranks':{}
-        }
-        fused_result[chunkk_id]['score']+=1 /(k+rank)
-        fused_result[chunkk_id]['ranks']['dense']=rank
-
-    # for bm25 result
-
-    for rank,doc in enumerate(sparse_result,start=1):
-        content=doc.page_content
-        metadata=doc.metadata
-
-        uniqe_text=(
-            metadata['source']+
-            str(metadata['page_number'])+
-            content
-        )
-
-        chunk_id=hashlib.sha256(
-            uniqe_text.encode('utf-8')
+        chunk_id = hashlib.sha256(
+            unique_text.encode('utf-8')
         ).hexdigest()
 
         if chunk_id not in fused_result:
-            fused_result[chunk_id]={
-                'id':chunk_id,
-                'page_content':content,
-                'metadatas':metadata,
-                'score':0.0,
-                'ranks':{}
+            fused_result[chunk_id] = {
+                'id': chunk_id,
+                'page_content': content,
+                'metadatas': metadata,
+                'score': 0.0,
+                'ranks': {}
             }
-        fused_result[chunk_id]['score']+=1/ (k+rank)
-        fused_result[chunk_id]['ranks']['bm25']=rank
 
+        fused_result[chunk_id]['score'] += 1 / (k + rank)
+        fused_result[chunk_id]['ranks']['dense'] = rank
 
-    ranked_result=sorted(
+    # BM25 retrieval
+    for rank, doc in enumerate(sparse_result, start=1):
+
+        content = doc.page_content
+        metadata = doc.metadata
+
+        unique_text = (
+            metadata['source']
+            + str(metadata['page_number'])
+            + content
+        )
+
+        chunk_id = hashlib.sha256(
+            unique_text.encode('utf-8')
+        ).hexdigest()
+
+        if chunk_id not in fused_result:
+            fused_result[chunk_id] = {
+                'id': chunk_id,
+                'page_content': content,
+                'metadatas': metadata,
+                'score': 0.0,
+                'ranks': {}
+            }
+
+        fused_result[chunk_id]['score'] += 1 / (k + rank)
+        fused_result[chunk_id]['ranks']['bm25'] = rank
+
+    ranked_result = sorted(
         fused_result.values(),
-        key=lambda x : x['score'],
-        reverse= True
+        key=lambda x: x['score'],
+        reverse=True
     )
 
     return ranked_result
+
 
 
 
