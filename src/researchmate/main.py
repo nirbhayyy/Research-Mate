@@ -38,7 +38,6 @@ def retrival_wihh_reWriting(question):
 with open("evaluation/ground_truth.json", "r") as file:
     evaluation_data = json.load(file)
 
-# print(evaluation_data)
 
 
 def precision_at_k(reteive_id,relevnt_id,k=5):
